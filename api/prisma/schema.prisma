@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DEALER
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+}
+
+enum AuditActorType {
+  ADMIN
+  DEALER
+  SYSTEM
+}
+
+model User {
+  id                  String        @id @default(uuid())
+  role                Role
+  tradingId            String?       @unique
+  email               String        @unique
+  firstName           String
+  lastName            String
+  companyName         String?
+  tierBand            String?
+  dispatchMethod      String?
+
+  status              AccountStatus @default(PENDING)
+  passwordHash        String?
+  forcePasswordChange Boolean       @default(false)
+
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  sessions            Session[]
+  resetTokens         PasswordResetToken[]
+  auditAsActor        AuditLog[]    @relation("actorUser")
+  auditAsTarget       AuditLog[]    @relation("targetUser")
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  ip          String?
+  userAgent   String?
+}
+
+model PasswordResetToken {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+}
+
+model AuditLog {
+  id           String         @id @default(uuid())
+  actorType    AuditActorType
+  actorUserId  String?
+  actorUser    User?          @relation("actorUser", fields: [actorUserId], references: [id])
+  targetUserId String?
+  targetUser   User?          @relation("targetUser", fields: [targetUserId], references: [id])
+
+  action       String
+  metadata     Json?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime       @default(now())
+}

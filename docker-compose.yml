@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: b2b
+      POSTGRES_PASSWORD: b2b
+      POSTGRES_DB: b2b
+    ports:
+      - "5433:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  api:
+    build:
+      context: ./api
+    environment:
+      NODE_ENV: development
+    env_file:
+      - ./api/.env
+    ports:
+      - "4000:4000"
+    depends_on:
+      - db
+      - mailhog
+
+  web:
+    build:
+      context: ./web
+    env_file:
+      - ./web/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  dbdata:
